@@ -39,12 +39,20 @@ public class SystemConstantsTests
     {
         Assert.Equal(new HYDRON.Models.Atomos(100), SystemConstants.TxReward);
         Assert.Equal(new HYDRON.Models.Atomos(10_000), SystemConstants.TransactionBlockCoreReward);
-        Assert.Equal(new HYDRON.Models.Atomos(100_000_000), SystemConstants.TransactionBlockEdgeRewardPool);
+        Assert.Equal(new HYDRON.Models.Atomos(10_000), SystemConstants.TransactionBlockEdgeRewardPool);
         Assert.Equal(new HYDRON.Models.Atomos(100_000_000), SystemConstants.StateBlockCoreReward);
         Assert.Equal(new HYDRON.Models.Atomos(100_000_000), SystemConstants.StateBlockEdgeRewardPool);
         Assert.Equal(new HYDRON.Models.Atomos(new System.Numerics.BigInteger(10_000_000_000_000_000L)), SystemConstants.MinimumFee);
         Assert.Equal(50, SystemConstants.FirstValidatorFeeSharePercent);
+        Assert.Equal(1, SystemConstants.MaxActiveFeelessTransactionsPerAccount);
     }
+
+    [Theory]
+    [InlineData(0, false)]
+    [InlineData(1, true)]
+    [InlineData(2, true)]
+    public void RequiresFee_ReturnsExpected(int activeFeelessTransactions, bool expected)
+        => Assert.Equal(expected, SystemConstants.RequiresFee(activeFeelessTransactions));
 
     [Theory]
     [InlineData("0", true)]

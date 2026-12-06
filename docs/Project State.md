@@ -79,7 +79,7 @@
 
 ### 1.4 Configuration & Bootstrapping (`HYDRON.Core`)
 
-- ✅ **1.4.5** `SystemConstants` — `TxReward` (1 HYA per validator per validation), `TransactionBlockCoreReward` (1 HYB each Core), `TransactionBlockEdgeRewardPool` (1 HYG split across Edges), `StateBlockCoreReward` (1 HYG each Core), `StateBlockEdgeRewardPool` (1 HYG split across Edges), `MinimumFee` (1 HYD, applies only to non-zero fees), `FirstValidatorFeeSharePercent` (50), `IsValidFee`; `TransactionsPerBlock` (100), `BlocksPerStateBlock` (100), `ImmutabilityDepth` (100); `SupermajorityThreshold` (2.0/3.0); `HydrogenIonizationEnergyEv` (13.6m); `IsSupermajority(int approvals, int total)` helper using `Math.Ceiling`
+- ✅ **1.4.5** `SystemConstants` — `TxReward` (1 HYA per validator per validation), `TransactionBlockCoreReward` (1 HYB each Core), `TransactionBlockEdgeRewardPool` (1 HYB split across Edges), `StateBlockCoreReward` (1 HYG each Core), `StateBlockEdgeRewardPool` (1 HYG split across Edges), `MinimumFee` (1 HYD, applies only to non-zero fees), `FirstValidatorFeeSharePercent` (50), `MaxActiveFeelessTransactionsPerAccount` (1), `IsValidFee`, `RequiresFee`; `TransactionsPerBlock` (100), `BlocksPerStateBlock` (100), `ImmutabilityDepth` (100); `SupermajorityThreshold` (2.0/3.0); `HydrogenIonizationEnergyEv` (13.6m); `IsSupermajority(int approvals, int total)` helper using `Math.Ceiling`
 - ✅ **1.4.6** `HYDRON.Core.csproj` — class library; `PublishAot=true` (deferred — AOT compatibility to be validated at build phase); `ProjectReference` to `HYDRON.Models`, `HYDRON.Cryptography`, `HYDRON.Database`
 - 🔲 **1.4.1** `appsettings.json` template (mainnet / testnet / dev variants)
 - 🔲 **1.4.2** Strongly-typed `HydronConfig` class
@@ -232,18 +232,19 @@
 
 - 🔲 **5.1.1** `RewardCalculator` service
 - 🔲 **5.1.2** Per-validation reward: `SystemConstants.TxReward` (1 HYA) to each validator that validated the TX
-- 🔲 **5.1.3** Per-TransactionBlock reward: 1 HYB to each participating Core validator + 1 HYG split equally between participating Edge validators
+- 🔲 **5.1.3** Per-TransactionBlock reward: 1 HYB to each participating Core validator + 1 HYB split equally between participating Edge validators
 - 🔲 **5.1.4** Per-StateBlock reward: 1 HYG to each participating Core validator + 1 HYG split equally between participating Edge validators
-- 🔲 **5.1.7** Split remainder: leftover atomos go to the highest-`FinalRank` validator in the group
+- 🔲 **5.1.7** Split remainder *r*: 1 atomos each to the top *r* validators of the group by `FinalRank`
 - 🔲 **5.1.5** Reward multiplier application based on validator reputation tier
 - 🔲 **5.1.6** Consistency check: sum of `ValidatorReward.TotalReward` = `BlockReward` totals (excl. fees)
 
 ### 5.2 Fee Handling
 
 - 🔲 **5.2.1** Fee collection from sender balance at transaction ingest (fees optional, zero by default)
-- 🔲 **5.2.2** Fee distribution: 50% to first validator, 50% split equally between the remaining validators; remainder to the highest-ranked of them
+- 🔲 **5.2.2** Fee distribution (approved TXs only; rejected TXs pay no fee): 50% to first validator, 50% split equally between the remaining **approvers**; odd-fee atomos to the approvers' half; split remainder 1 atomos each to the top-ranked approvers; no other approvers → first validator takes 100%
 - 🔲 **5.2.3** Fee validation via `SystemConstants.IsValidFee` (0 or ≥ 1 HYD)
-- 🔲 **5.2.4** Anti-spam mechanism for zero-fee transactions (rate limit / per-sender mempool quota)
+- 🔲 **5.2.4** Anti-spam: max 1 active (non-final) feeless TX per account; further concurrent TXs must pay ≥ 1 HYD — enforce via `SystemConstants.RequiresFee` in mempool/ingest
+- 🔲 **5.2.5** Open: Sybil spam via many fresh accounts each sending one feeless TX
 
 ---
 
@@ -415,10 +416,11 @@
 | # | Topic | Decision |
 |---|-------|----------|
 | C1 | Fees | Zero-fee by default; a non-zero fee must be ≥ 1 HYD |
-| C2 | Fee recipient | 50% first validator; 50% split equally between the remaining validators |
+| C2 | Fee recipient | 50% first validator; 50% split equally between the remaining approvers (rejecters get nothing; rejected TXs pay no fee) |
 | C3 | Per-validation reward | 1 HYA minted per validator per validation |
-| C4 | Block rewards | TransactionBlock: 1 HYB each Core + 1 HYG split across Edges; StateBlock: 1 HYG each Core + 1 HYG split across Edges |
-| — | Split remainders | Leftover atomos go to the highest-`FinalRank` validator in the group |
+| C4 | Block rewards | TransactionBlock: 1 HYB each Core + 1 HYB split across Edges; StateBlock: 1 HYG each Core + 1 HYG split across Edges |
+| — | Split remainders | Remainder *r* → 1 atomos each to the top *r* validators of the group by `FinalRank` |
+| — | Anti-spam | Max 1 active feeless TX per account; further concurrent TXs pay ≥ 1 HYD |
 
 Applied to `SystemConstants`, `SystemConstantsTests` and `HYDRON_MASTER_DOCUMENTATION.md`.
 
