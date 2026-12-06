@@ -1,7 +1,7 @@
 # HYDRON Phase 1 — Task State & Progress
 
-**Last Updated:** September 6, 2026
-**Format:** Area-based, reflects actual repository state as of last commit (`a0c5c5b`)
+**Last Updated:** November 28, 2026
+**Format:** Area-based, reflects actual repository state as of last commit (`d670334`, September 7, 2026)
 
 ---
 
@@ -79,7 +79,7 @@
 
 ### 1.4 Configuration & Bootstrapping (`HYDRON.Core`)
 
-- ✅ **1.4.5** `SystemConstants` — `TxReward` (1 HYA), `TransactionBlockReward` (1 HYB), `StateBlockReward` (1 HYG), `MinimumFee` (1 HYD); `TransactionsPerBlock` (100), `BlocksPerStateBlock` (100), `ImmutabilityDepth` (100); `SupermajorityThreshold` (2.0/3.0); `HydrogenIonizationEnergyEv` (13.6m); `IsSupermajority(int approvals, int total)` helper using `Math.Ceiling`
+- ✅ **1.4.5** `SystemConstants` — `TxReward` (1 HYA per validator per validation), `TransactionBlockCoreReward` (1 HYB each Core), `TransactionBlockEdgeRewardPool` (1 HYG split across Edges), `StateBlockCoreReward` (1 HYG each Core), `StateBlockEdgeRewardPool` (1 HYG split across Edges), `MinimumFee` (1 HYD, applies only to non-zero fees), `FirstValidatorFeeSharePercent` (50), `IsValidFee`; `TransactionsPerBlock` (100), `BlocksPerStateBlock` (100), `ImmutabilityDepth` (100); `SupermajorityThreshold` (2.0/3.0); `HydrogenIonizationEnergyEv` (13.6m); `IsSupermajority(int approvals, int total)` helper using `Math.Ceiling`
 - ✅ **1.4.6** `HYDRON.Core.csproj` — class library; `PublishAot=true` (deferred — AOT compatibility to be validated at build phase); `ProjectReference` to `HYDRON.Models`, `HYDRON.Cryptography`, `HYDRON.Database`
 - 🔲 **1.4.1** `appsettings.json` template (mainnet / testnet / dev variants)
 - 🔲 **1.4.2** Strongly-typed `HydronConfig` class
@@ -101,18 +101,24 @@
 
 ### 1.6 Unit Tests (`HYDRON.Tests`)
 
-- 🔲 **1.6.1** `AtomosTests` — arithmetic, denomination conversion, overflow, equality, comparison
-- 🔲 **1.6.2** `AccountTests` — balance mutations under concurrency, state hash, nonce increment, handle validation
-- 🔲 **1.6.3** `TransactionTests` — status lifecycle, supermajority threshold, frozen validator guard, signature requirements, finalization
-- 🔲 **1.6.4** `ValidationTests` — sign-before-confirm, penalize on both Confirmed and Rejected, reward assignment
-- 🔲 **1.6.5** `ValidatorTests` — staking, penalty, voting weight, endpoint validation, reachability, reward block on Penalized
+- ✅ **1.6.0** `HYDRON.Tests.csproj` — xUnit project in `/tests`
+- ✅ **1.6.1** `AtomosTests` (26) — arithmetic, denomination conversion, overflow, equality, comparison
+- ✅ **1.6.2** `AccountTests` (14) — balance mutations, state hash, nonce increment, handle validation
+- ✅ **1.6.3** `TransactionTests` (26) — status lifecycle, supermajority threshold, frozen validator guard, signature requirements, finalization
+- ✅ **1.6.4** `ValidationTests` (23) — sign-before-confirm, penalize on both Confirmed and Rejected, reward assignment
+- ✅ **1.6.5** `ValidatorTests` (36) — staking, penalty, endpoint validation, reachability, reward block on Penalized
 - 🔲 **1.6.6** `KeySafeTests` — child derivation (key + chain code), stealth payment round-trip, HMAC spend key derivation, rotation, disposal safety
-- 🔲 **1.6.7** `TransactionBlockTests` — block validity, capacity, hash chaining, lock behaviour
+- ✅ **1.6.7** `TransactionBlockTests` (21) — block validity, capacity, hash chaining, lock behaviour
 - 🔲 **1.6.8** `DatabaseTests` — round-trip persist/restore for all 5 model types; key ordering correctness; batch atomicity
-- 🔲 **1.6.9** `HashProviderTests` — known-vector TX hash; block header hash determinism; state root sort-independence; empty account set guard
-- 🔲 **1.6.10** `MerkleTreeTests` — single element; even/odd lists; duplicate padding; empty list; invalid hash length rejection
-- 🔲 **1.6.11** `SignatureVerifierTests` — valid round-trip; wrong key; tampered data; malformed Base64; wrong length
-- 🔲 **1.6.12** `SystemConstantsTests` — `IsSupermajority` boundary cases (0/0, 1/1, 2/3, 66/100, 67/100, 65/100)
+- ✅ **1.6.9** `HashProviderTests` (13) — known-vector TX hash; block header hash determinism; state root sort-independence; empty account set guard
+- ✅ **1.6.10** `MerkleTreeTests` (12) — single element; even/odd lists; duplicate padding; empty list; invalid hash length rejection
+- ✅ **1.6.11** `SignatureVerifierTests` (14) — valid round-trip; wrong key; tampered data; malformed Base64; wrong length
+- ✅ **1.6.12** `SystemConstantsTests` (5) — `IsSupermajority` boundary cases
+- ✅ **1.6.13** `StateBlockTests` (18), `RewardsTests` (18), `MempoolTests` (27)
+- ✅ **1.6.14** `VoteAggregatorTests` (24), `ValidatorSelectorTests` (11), `ConsensusServiceTests` (20)
+- 🔲 **1.6.15** `ValidatorRankingServiceTests` — weight normalization, tier cutoff by Core capacity, ties, empty input
+
+> Counts are `[Fact]`/`[Theory]` attributes. Re-run `dotnet test` to confirm the suite is green before starting new work.
 
 ---
 
@@ -131,7 +137,7 @@
 - 🔲 **2.2.2** Sender signature verification on ingest
 - 🔲 **2.2.3** Balance sufficiency check (amount + fee ≤ balance)
 - 🔲 **2.2.4** Nonce ordering check (sender nonce must equal account nonce + 1)
-- 🔲 **2.2.5** Fee validation — minimum `SystemConstants.MinimumFee` enforced at service layer
+- 🔲 **2.2.5** Fee validation — `SystemConstants.IsValidFee` (0 or ≥ 1 HYD) enforced at service layer
 - 🔲 **2.2.6** Double-spend prevention via nonce reservation in mempool
 - 🔲 **2.2.7** Transaction status lifecycle orchestration
 - 🔲 **2.2.8** Transaction queries (by hash, by sender, by status, by block number)
@@ -140,14 +146,14 @@
 
 ## 3. Validator System (`HYDRON.Validator`)
 
-- 🏗️ Project stub exists
+- 🔶 First consensus pass implemented (`VoteAggregator`, `ConsensusService`, `ValidatorSelector`, `ValidatorRankingService`, `ConsensusResult`)
 
 ### 3.1 Validator Core
 
 - 🔲 **3.1.1** `ValidatorService` — registration, load/save, status transitions
 - 🔲 **3.1.2** Validator registration flow (stake deposit → `Active`)
 - 🔲 **3.1.3** Online/offline heartbeat tracking
-- 🔲 **3.1.4** Validation capacity limit (stake-based transaction assignment ceiling)
+- 🔲 **3.1.4** Validation capacity limit (stake-based transaction assignment ceiling; fall back to top 10% by stake if no validator qualifies)
 - 🔲 **3.1.5** Validator repository integration
 
 ### 3.2 Validation & Consensus
@@ -156,15 +162,26 @@
 - 🔲 **3.2.2** Signature verification step (using `HYDRON.Cryptography.SignatureVerifier`)
 - 🔲 **3.2.3** Balance sufficiency re-check at validation time
 - 🔲 **3.2.4** Nonce ordering re-check at validation time
-- 🔲 **3.2.5** Consensus vote aggregation via `SystemConstants.IsSupermajority`
-- 🔲 **3.2.6** First-validator veto gate
-- 🔲 **3.2.7** Auto-finalization when 66%+ approve; auto-rejection when majority reject
+- ✅ **3.2.5** Consensus vote aggregation via `SystemConstants.IsSupermajority` — `VoteAggregator` (duplicate-vote guard, post-result guard)
+- ✅ **3.2.6** First-validator veto gate — first validator's rejection → `ConsensusResult.VetoedByFirstValidator`
+- ✅ **3.2.7** Finalization — `ConsensusService.TryFinalize()`: Approved → `ConsensusReached`; Rejected / Vetoed → `Rejected`
+- ✅ **3.2.8** `ConsensusService` — assigned-validator guard, signs and records a `Validation` per vote, forwards to `VoteAggregator`
+- ✅ **3.2.9** `ValidatorSelector` — picks N validators ordered by tier (Core first), then `FinalRank`
+- 🔲 **3.2.10** Vote timing window: `MAX(network p99, validator's own p99)` over the last 100 StateBlocks
+- 🔲 **3.2.11** Grace window up to ×100: unassigned validators backfill slow slots; original assignee always wins; required N stays frozen
+- 🔲 **3.2.12** Timeout handling + stake-weighted voting fallback when one-vote-per-validator can't reach supermajority
+- 🔲 **3.2.13** Drop a Core validator from a block's rewards if its TX still lacks supermajority after 100 newer blocks
+
+### Validation & Consensus — Open items
+
+- Rejection currently also requires a 2/3 supermajority of rejecters; a split vote (e.g. 50/50) stays `Pending` forever until 3.2.12 exists
+- `ValidatorSelector` throws if fewer validators are available than requested — the caller must handle small networks
 
 ### 3.3 Validator Ranking
 
-- 🔲 **3.3.1** `ValidatorRankingService` — computes `ValidatorRank` for each active validator
-- 🔲 **3.3.2** Normalized scoring: reputation, uptime, avg speed, stake weight
-- 🔲 **3.3.3** Tier assignment thresholds (`Core` vs `Edge` cutoffs)
+- 🔶 **3.3.1** `ValidatorRankingService` — computes `ValidatorRank` for each active validator (implemented, no tests yet → 1.6.15)
+- ✅ **3.3.2** Normalized scoring: stake 8/15, speed 4/15, activity 2/15, reputation 1/15 (W1, W1/2, W1/4, W1/8)
+- 🔶 **3.3.3** Tier assignment by Core capacity cutoff (implemented); capacity scaling with average validation time ΔT not yet implemented
 - 🔲 **3.3.4** Ranking cache with TTL; `ValidatorsCapacity` snapshot generation
 
 ### 3.4 Reputation System
@@ -176,8 +193,8 @@
 
 ### 3.5 Financial Penalties
 
-- 🔲 **3.5.1** Invalid approval penalty: `−100 × TX amount` deducted from validator stake
-- 🔲 **3.5.2** Valid rejection penalty: `−1 × TX amount` deducted from validator stake
+- 🔲 **3.5.1** Invalid approval penalty: 100% of TX amount deducted from validator stake (clamped to stake)
+- 🔲 **3.5.2** Valid rejection penalty: 1% of TX amount deducted from validator stake (clamped to stake)
 - 🔲 **3.5.3** Penalty application keeps `Validation` and `Validator` in sync
 - 🔲 **3.5.4** `Suspended` or `Penalized` validators removed from active assignment pool
 
@@ -214,17 +231,19 @@
 ### 5.1 Reward Calculation
 
 - 🔲 **5.1.1** `RewardCalculator` service
-- 🔲 **5.1.2** Per-TX core reward: `SystemConstants.TxReward` (1 HYA)
-- 🔲 **5.1.3** Per-TransactionBlock reward: `SystemConstants.TransactionBlockReward` (1 HYB)
-- 🔲 **5.1.4** Per-StateBlock reward: `SystemConstants.StateBlockReward` (1 HYG)
+- 🔲 **5.1.2** Per-validation reward: `SystemConstants.TxReward` (1 HYA) to each validator that validated the TX
+- 🔲 **5.1.3** Per-TransactionBlock reward: 1 HYB to each participating Core validator + 1 HYG split equally between participating Edge validators
+- 🔲 **5.1.4** Per-StateBlock reward: 1 HYG to each participating Core validator + 1 HYG split equally between participating Edge validators
+- 🔲 **5.1.7** Split remainder: leftover atomos go to the highest-`FinalRank` validator in the group
 - 🔲 **5.1.5** Reward multiplier application based on validator reputation tier
 - 🔲 **5.1.6** Consistency check: sum of `ValidatorReward.TotalReward` = `BlockReward` totals (excl. fees)
 
 ### 5.2 Fee Handling
 
-- 🔲 **5.2.1** Fee collection from sender balance at transaction ingest
-- 🔲 **5.2.2** Fee distribution to first validator only
-- 🔲 **5.2.3** Minimum fee enforcement: `SystemConstants.MinimumFee` (1 HYD)
+- 🔲 **5.2.1** Fee collection from sender balance at transaction ingest (fees optional, zero by default)
+- 🔲 **5.2.2** Fee distribution: 50% to first validator, 50% split equally between the remaining validators; remainder to the highest-ranked of them
+- 🔲 **5.2.3** Fee validation via `SystemConstants.IsValidFee` (0 or ≥ 1 HYD)
+- 🔲 **5.2.4** Anti-spam mechanism for zero-fee transactions (rate limit / per-sender mempool quota)
 
 ---
 
@@ -327,18 +346,7 @@
 
 ### 9.1 Unit Tests
 
-- 🔲 **9.1.1** `AtomosTests`
-- 🔲 **9.1.2** `AccountTests`
-- 🔲 **9.1.3** `TransactionTests`
-- 🔲 **9.1.4** `ValidationTests`
-- 🔲 **9.1.5** `ValidatorTests`
-- 🔲 **9.1.6** `KeySafeTests`
-- 🔲 **9.1.7** `TransactionBlockTests`
-- 🔲 **9.1.8** `DatabaseLayerTests`
-- 🔲 **9.1.9** `HashProviderTests` — known-vector TX hash; block header hash determinism; state root sort-independence; empty account set guard
-- 🔲 **9.1.10** `MerkleTreeTests` — single element; even/odd lists; duplicate padding; empty list; invalid hash length rejection
-- 🔲 **9.1.11** `SignatureVerifierTests` — valid round-trip; wrong key; tampered data; malformed Base64; wrong length
-- 🔲 **9.1.12** `SystemConstantsTests` — `IsSupermajority` boundary cases (0/0, 1/1, 2/3, 66/100, 67/100, 65/100)
+- See section 1.6 (single source of truth for unit-test status)
 
 ### 9.2 Integration Tests
 
@@ -392,30 +400,51 @@
 | Cryptography — `HYDRON.Cryptography` | ✅ Complete |
 | Core constants — `HYDRON.Core` (`SystemConstants`) | ✅ Complete |
 | Core services — `HYDRON.Core` (engine, DI, config) | 🔲 Not started |
-| Validator services — `HYDRON.Validator` | 🏗️ Stub only |
+| Validator services — `HYDRON.Validator` | 🔶 Consensus first pass done; timing/backfill/fallback pending |
 | Connectivity / Oracle — `HYDRON.Connectivity` | 🏗️ Stub only |
 | Network / P2P — `HYDRON.Network` | 🏗️ Stub only |
 | RPC API | 🔲 Not started |
-| Unit tests | 🔲 Not started |
+| Unit tests | 🔶 16 test classes done; `KeySafe`, Database, `ValidatorRankingService` pending |
 | Integration tests | 🔲 Not started |
 | Deployment / Docs | 🔲 Not started |
 
 ---
 
+## Resolved Design Decisions (November 28, 2026)
+
+| # | Topic | Decision |
+|---|-------|----------|
+| C1 | Fees | Zero-fee by default; a non-zero fee must be ≥ 1 HYD |
+| C2 | Fee recipient | 50% first validator; 50% split equally between the remaining validators |
+| C3 | Per-validation reward | 1 HYA minted per validator per validation |
+| C4 | Block rewards | TransactionBlock: 1 HYB each Core + 1 HYG split across Edges; StateBlock: 1 HYG each Core + 1 HYG split across Edges |
+| — | Split remainders | Leftover atomos go to the highest-`FinalRank` validator in the group |
+
+Applied to `SystemConstants`, `SystemConstantsTests` and `HYDRON_MASTER_DOCUMENTATION.md`.
+
+---
+
 ## Immediate Next Priorities
 
-### Step 3 — Unit Tests (`HYDRON.Tests`) (next)
-1. Set up `HYDRON.Tests.csproj` — xUnit; `ProjectReference` to Models, Cryptography, Database, Core; `InternalsVisibleTo` grants from all four projects
-2. `SystemConstantsTests` — `IsSupermajority` boundary cases
-3. `AtomosTests` — arithmetic, denomination round-trips, overflow, equality
-4. `HashProviderTests` — TX hash known-vector; state root sort-independence; empty guard
-5. `MerkleTreeTests` — even/odd/single/empty/invalid-length cases
-6. `SignatureVerifierTests` — valid round-trip; failure cases
-7. `DatabaseLayerTests` — round-trip for all 5 model types; key ordering; batch atomicity
-8. Remaining model tests (Account, Transaction, Validation, Validator, TransactionBlock, KeySafe)
+### Step 1 — ✅ Design conflicts C1–C4 resolved
+1. ✅ `SystemConstants`, master documentation and this file updated
+
+### Step 2 — Remaining unit tests
+2. `KeySafeTests`
+3. `DatabaseTests` — round-trip for all 5 model types; key ordering; batch atomicity
+4. `ValidatorRankingServiceTests`
+
+### Step 3 — Finish consensus (`HYDRON.Validator`)
+5. Vote timing window (3.2.10)
+6. Grace-window backfill (3.2.11)
+7. Timeout + stake-weighted fallback (3.2.12)
+8. Stake-based assignment ceiling (3.1.4)
 
 ### Step 4 — `HYDRON.Core` service layer
 9. `AccountService` — create, load, save, balance query
 10. `TransactionBuilder` + ingest pipeline (sig verify, balance check, nonce check, fee guard)
 11. `RewardCalculator` — deterministic reward computation from block contents
-12. `HydronEngine` — main bootstrap wiring DB + crypto + services
+12. `HydronEngine` — main bootstrap wiring DB + crypto + services (resolve AOT vs DI)
+
+### Step 5 — Block system
+13. `TransactionBlockBuilder`, `StateBlockBuilder`, genesis factory, settlement

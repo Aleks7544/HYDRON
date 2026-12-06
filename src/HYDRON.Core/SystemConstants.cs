@@ -7,14 +7,22 @@ namespace HYDRON.Core
         public static readonly Atomos TxReward =
             Atomos.FromDenomination(1, Denominations.Hya);
 
-        public static readonly Atomos TransactionBlockReward =
+        public static readonly Atomos TransactionBlockCoreReward =
             Atomos.FromDenomination(1, Denominations.Hyb);
 
-        public static readonly Atomos StateBlockReward =
+        public static readonly Atomos TransactionBlockEdgeRewardPool =
+            Atomos.FromDenomination(1, Denominations.Hyg);
+
+        public static readonly Atomos StateBlockCoreReward =
+            Atomos.FromDenomination(1, Denominations.Hyg);
+
+        public static readonly Atomos StateBlockEdgeRewardPool =
             Atomos.FromDenomination(1, Denominations.Hyg);
 
         public static readonly Atomos MinimumFee =
             Atomos.FromDenomination(1, Denominations.Hyd);
+
+        public const int FirstValidatorFeeSharePercent = 50;
 
         public const int TransactionsPerBlock = 100;
 
@@ -28,5 +36,8 @@ namespace HYDRON.Core
 
         public static bool IsSupermajority(int approvals, int total) =>
             total > 0 && approvals >= Math.Ceiling(total * SupermajorityThreshold);
+
+        public static bool IsValidFee(Atomos fee) =>
+            fee == Atomos.Zero || fee >= MinimumFee;
     }
 }

@@ -223,7 +223,7 @@ Throughout all three phases, the frozen validator count 𝑁 and the required su
 
 Consensus in HYDRON operates at the transaction level, not the block level. Each transaction is independently validated and achieves its own finality verdict. A transaction is confirmed when `ceil(N × 2/3)` of its assigned validators submit `Confirm` votes, where N is the frozen validator count at the time `PendingValidation` was entered.
 
-The **first validator** in a transaction's assigned list holds a special role. This validator is the one that first received the transaction from the sender and is responsible for initiating the consensus round by broadcasting it to the other assigned validators. The first validator also receives the transaction fee as a direct reward. A planned feature — not yet implemented — gives the first validator a veto: the ability to unilaterally reject a transaction before it even enters the consensus round, acting as a first-pass filter. The exact mechanics of this veto are an open design question (see Section 16).
+The **first validator** in a transaction's assigned list holds a special role. This validator is the one that first received the transaction from the sender and is responsible for initiating the consensus round by broadcasting it to the other assigned validators. The first validator also receives 50% of the transaction fee (if any) as a direct reward; the other 50% is split equally among the remaining validators. A planned feature — not yet implemented — gives the first validator a veto: the ability to unilaterally reject a transaction before it even enters the consensus round, acting as a first-pass filter. The exact mechanics of this veto are an open design question (see Section 16).
 
 ### Block-Level Finality
 
@@ -263,15 +263,19 @@ HYDRON's monetary issuance is entirely driven by validator activity. There is no
 
 Three tiers of rewards exist, corresponding to the three levels of work validators perform:
 
-- **Per-transaction reward:** Every transaction that is successfully validated and settled earns the validating validators a reward of **1 HYA (100 atomos)**.
-- **Per-TransactionBlock reward:** The validator that proposes and seals a TransactionBlock earns **1 HYB (10,000 atomos)**.
-- **Per-StateBlock reward:** The settlement of a StateBlock triggers an issuance of **1 HYG (100,000,000 atomos)**, distributed to the validators responsible for the epoch.
+| Reward | Core validators | Edge validators |
+|--------|-----------------|-----------------|
+| Per validation | **1 HYA** (100 atomos) to each validator that validated the transaction | **1 HYA** to each validator that validated the transaction |
+| Per TransactionBlock | **1 HYB** (10⁴ atomos) to **each** participating Core validator | **1 HYG** (10⁸ atomos) split equally between all participating Edge validators |
+| Per StateBlock | **1 HYG** (10⁸ atomos) to **each** participating Core validator | **1 HYG** split equally between all participating Edge validators |
 
-Rewards are split between Core and Edge tier validators at rates that reflect their respective contributions. Core validators, who bear greater responsibility and are held to a higher standard, receive a larger share of block rewards. The exact split ratio is a planned design decision.
+Because atomos are whole numbers, an equal split can leave a remainder. Any leftover atomos go to the highest-ranked (`FinalRank`) validator in that group, which keeps distribution deterministic.
 
 ### Fees
 
-Transaction fees are distinct from minted rewards. They are not new issuance — they are a transfer from sender to validator. The minimum fee for any transaction is **1 HYD (10¹⁶ atomos)**. The fee goes entirely to the first validator assigned to the transaction, compensating that validator for the cost of receiving and broadcasting the transaction to other validators.
+Transaction fees are distinct from minted rewards. They are not new issuance — they are a transfer from sender to validator. Transactions are **zero-fee by default**. A fee is optional; if one is attached, it must be at least **1 HYD (10¹⁶ atomos)** — any fee between 1 atomos and 1 HYD is invalid.
+
+The fee is split **50%** to the first validator (who received, confirmed and broadcast the transaction) and **50%** divided equally between the remaining validators assigned to the transaction. Leftover atomos from the equal split go to the highest-ranked validator among the remaining validators.
 
 Senders may pay more than the minimum fee. A higher fee increases the transaction's `Priority` (Low, Medium, High, or Urgent), which signals to the mempool and validators that the transaction should be processed preferentially. The fee market is therefore dynamic: during periods of high network activity, senders must compete on fees.
 
@@ -422,7 +426,9 @@ The following design decisions are unresolved. They should be settled before imp
 
 **First-validator veto mechanics.** The specification states that the first validator has veto power. Does a first-validator rejection immediately kill the transaction, bypassing the normal consensus round? Or does it count as one reject vote within the standard supermajority calculation? The answer has significant implications for network liveness and the economic value of the first-validator slot.
 
-**Minimum fee enforcement.** The minimum transaction fee of 1 HYD is a stated rule but is not enforced in the current `Transaction` constructor, which accepts any `Fee` value including zero. A guard must be added to the constructor or to the transaction processing service.
+**Minimum fee enforcement.** Fees are optional (zero allowed), but a non-zero fee must be ≥ 1 HYD. `SystemConstants.IsValidFee` implements the rule; it must still be enforced in the transaction ingest service.
+
+**Spam protection for zero-fee transactions.** With zero fees as the default, a separate anti-spam mechanism (rate limiting, per-sender mempool quota, or similar) is needed.
 
 **ValidatorRank scoring formula.** The `ValidatorRank` record captures five input dimensions (staked amount, average validation speed, activity count, normalized reputation, blocks observed) and a composite `FinalRank` output. The weights assigned to each dimension and the normalization method have not been specified. This formula must be defined before the validator assignment algorithm can be implemented.
 

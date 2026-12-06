@@ -38,8 +38,20 @@ public class SystemConstantsTests
     public void RewardAmounts_MatchDenominations()
     {
         Assert.Equal(new HYDRON.Models.Atomos(100), SystemConstants.TxReward);
-        Assert.Equal(new HYDRON.Models.Atomos(10_000), SystemConstants.TransactionBlockReward);
-        Assert.Equal(new HYDRON.Models.Atomos(100_000_000), SystemConstants.StateBlockReward);
+        Assert.Equal(new HYDRON.Models.Atomos(10_000), SystemConstants.TransactionBlockCoreReward);
+        Assert.Equal(new HYDRON.Models.Atomos(100_000_000), SystemConstants.TransactionBlockEdgeRewardPool);
+        Assert.Equal(new HYDRON.Models.Atomos(100_000_000), SystemConstants.StateBlockCoreReward);
+        Assert.Equal(new HYDRON.Models.Atomos(100_000_000), SystemConstants.StateBlockEdgeRewardPool);
         Assert.Equal(new HYDRON.Models.Atomos(new System.Numerics.BigInteger(10_000_000_000_000_000L)), SystemConstants.MinimumFee);
+        Assert.Equal(50, SystemConstants.FirstValidatorFeeSharePercent);
     }
+
+    [Theory]
+    [InlineData("0", true)]
+    [InlineData("1", false)]
+    [InlineData("9999999999999999", false)]
+    [InlineData("10000000000000000", true)]
+    [InlineData("10000000000000001", true)]
+    public void IsValidFee_ReturnsExpected(string atomos, bool expected)
+        => Assert.Equal(expected, SystemConstants.IsValidFee(new HYDRON.Models.Atomos(System.Numerics.BigInteger.Parse(atomos))));
 }
